@@ -16,6 +16,8 @@ public class AuthController {
      * Spring Security is intentionally not used; login state is tracked via
      * HttpSession. Passwords are stored as plain text for lab purposes only —
      * production systems should use BCrypt or similar hashing.
+     * here we r using the email as the unique identifier for users, and we check for existing emails during registration to prevent duplicates. During login, we verify the email and password
+     * against the database, and if valid, we store the user object in the session to maintain the logged-in
      */
 
     @Autowired

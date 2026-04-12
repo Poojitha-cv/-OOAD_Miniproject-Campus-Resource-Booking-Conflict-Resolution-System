@@ -63,7 +63,7 @@ public class BookingController {
         return "calendar";
     }
 
-    // ── BOOKING FORM ──────────────────────────────────
+    // ── BOOKING FORM FOR A SPECIFIC RESOURCE ──────────────────────────────────
     @GetMapping("/form")
     public String showBookingForm(@RequestParam(required = false) Long resourceId,
                                    Model model, HttpSession session) {

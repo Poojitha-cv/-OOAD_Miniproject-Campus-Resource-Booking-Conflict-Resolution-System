@@ -12,7 +12,7 @@ public class ConflictController {
     /**
      * MINOR 2 — Conflict UI Screen
      * Shows both bookings side by side.
-     * Does NOT resolve — just displays.
+     * Does NOT resolve — just displays the conflict.
      */
     @GetMapping("/conflict")
     public String showConflict(HttpSession session, Model model) {
