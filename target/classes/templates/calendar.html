@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Check Availability — Campus BookIt</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0e1a; --surface: #111827; --card: #161d2e;
+            --border: #1e2d45; --accent: #3b82f6; --accent2: #06b6d4;
+            --text: #f0f4ff; --muted: #6b7fa3;
+            --booked: #ef4444; --free: #10b981;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background:
+                radial-gradient(ellipse 50% 40% at 80% 10%, rgba(59,130,246,0.1) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 50% at 10% 90%, rgba(6,182,212,0.07) 0%, transparent 60%);
+            z-index: 0; pointer-events: none;
+        }
+        body::after {
+            content: ''; position: fixed; inset: 0;
+            background-image:
+                linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+            background-size: 48px 48px; z-index: 0; pointer-events: none;
+        }
+
+        /* NAV */
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(10,14,26,0.88); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 40px; display: flex; align-items: center;
+            justify-content: space-between; height: 64px;
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 10px;
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem;
+        }
+        .nav-icon {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px;
+        }
+        .nav-brand span { color: var(--accent2); }
+        .nav-right { display: flex; gap: 20px; align-items: center; }
+        .nav-link {
+            color: var(--muted); text-decoration: none; font-size: 0.87rem;
+            transition: color 0.2s;
+        }
+        .nav-link:hover { color: var(--text); }
+
+        /* PAGE */
+        .page { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; padding: 48px 24px; }
+
+        .page-header { margin-bottom: 36px; }
+        .page-header h1 {
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2rem; margin-bottom: 6px;
+        }
+        .page-header h1 span {
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .page-header p { color: var(--muted); font-size: 0.92rem; }
+
+        /* Filter card */
+        .filter-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 18px; padding: 28px 32px;
+            margin-bottom: 32px;
+            animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .filter-card h3 {
+            font-family: 'Syne', sans-serif; font-weight: 700;
+            font-size: 0.95rem; margin-bottom: 20px; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 0.08em;
+        }
+        .filter-row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: end; }
+        label {
+            display: block; font-size: 0.75rem; font-weight: 500;
+            color: var(--muted); text-transform: uppercase;
+            letter-spacing: 0.08em; margin-bottom: 7px;
+        }
+        select, input[type="date"] {
+            width: 100%; background: var(--surface);
+            border: 1px solid var(--border); border-radius: 10px;
+            color: var(--text); font-family: 'DM Sans', sans-serif;
+            font-size: 0.92rem; padding: 12px 16px;
+            outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+            appearance: none;
+        }
+        select:focus, input:focus {
+            border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+        }
+        select option { background: var(--surface); }
+        input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.6); }
+
+        .btn-check {
+            padding: 12px 28px;
+            background: linear-gradient(135deg, var(--accent), #2563eb);
+            color: #fff; font-family: 'Syne', sans-serif;
+            font-weight: 700; font-size: 0.88rem;
+            border: none; border-radius: 10px; cursor: pointer;
+            white-space: nowrap;
+            transition: opacity 0.2s, transform 0.15s;
+            box-shadow: 0 4px 16px rgba(59,130,246,0.3);
+        }
+        .btn-check:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Results section */
+        .results { animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) 0.1s both; }
+
+        /* Resource info bar */
+        .resource-bar {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 14px; padding: 18px 24px;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 24px; flex-wrap: wrap; gap: 16px;
+        }
+        .rb-left { display: flex; align-items: center; gap: 14px; }
+        .rb-icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            background: rgba(59,130,246,0.12);
+            display: flex; align-items: center; justify-content: center; font-size: 20px;
+        }
+        .rb-name {
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem;
+        }
+        .rb-date { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+        .rb-right { display: flex; gap: 10px; }
+        .legend-item {
+            display: flex; align-items: center; gap: 6px;
+            font-size: 0.78rem; color: var(--muted);
+        }
+        .legend-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+        }
+        .legend-dot.booked { background: var(--booked); }
+        .legend-dot.free   { background: var(--free); }
+
+        /* Timeline grid */
+        .timeline-wrap {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 18px; overflow: hidden; margin-bottom: 28px;
+        }
+        .timeline-header {
+            padding: 16px 24px; border-bottom: 1px solid var(--border);
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.85rem;
+            color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        /* Hour slots */
+        .slots-grid { padding: 20px 24px; }
+        .hour-row {
+            display: grid; grid-template-columns: 60px 1fr;
+            gap: 12px; align-items: center; margin-bottom: 8px;
+        }
+        .hour-label {
+            font-size: 0.78rem; color: var(--muted); font-weight: 500;
+            text-align: right; padding-right: 4px;
+        }
+        .hour-bar {
+            height: 36px; border-radius: 8px;
+            display: flex; align-items: center; padding: 0 14px;
+            font-size: 0.8rem; font-weight: 500; position: relative;
+            transition: transform 0.15s;
+        }
+        .hour-bar.free {
+            background: rgba(16,185,129,0.08);
+            border: 1px solid rgba(16,185,129,0.2);
+            color: #6ee7b7;
+        }
+        .hour-bar.booked {
+            background: rgba(239,68,68,0.12);
+            border: 1px solid rgba(239,68,68,0.3);
+            color: #fca5a5;
+        }
+        .hour-bar.free:hover   { transform: scaleY(1.1); }
+        .hour-bar.booked:hover { transform: scaleY(1.1); }
+
+        .slot-dot {
+            width: 7px; height: 7px; border-radius: 50%; margin-right: 8px;
+        }
+        .slot-dot.free   { background: var(--free); }
+        .slot-dot.booked { background: var(--booked); }
+
+        .slot-user {
+            margin-left: auto; font-size: 0.74rem;
+            opacity: 0.8; display: flex; align-items: center; gap: 4px;
+        }
+
+        /* Booked list */
+        .booked-list { margin-bottom: 28px; }
+        .booked-list h3 {
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem;
+            color: var(--muted); text-transform: uppercase;
+            letter-spacing: 0.08em; margin-bottom: 16px;
+        }
+        .booked-item {
+            background: var(--card); border: 1px solid rgba(239,68,68,0.2);
+            border-left: 3px solid var(--booked);
+            border-radius: 12px; padding: 16px 20px;
+            margin-bottom: 10px;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 12px;
+            animation: fadeUp 0.4s cubic-bezier(0.16,1,0.3,1) both;
+        }
+        .bi-left { display: flex; align-items: center; gap: 14px; }
+        .bi-avatar {
+            width: 36px; height: 36px; border-radius: 50%;
+            background: rgba(239,68,68,0.15);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; font-weight: 700; color: #fca5a5;
+        }
+        .bi-name { font-weight: 500; font-size: 0.92rem; }
+        .bi-purpose { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+        .bi-time {
+            display: flex; align-items: center; gap: 8px;
+        }
+        .time-tag {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 5px 12px;
+            font-family: 'Syne', sans-serif; font-size: 0.82rem; font-weight: 600;
+        }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center; padding: 60px 20px;
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 18px;
+        }
+        .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+        .empty-title {
+            font-family: 'Syne', sans-serif; font-weight: 700;
+            font-size: 1.2rem; margin-bottom: 8px; color: var(--free);
+        }
+        .empty-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 24px; }
+
+        /* CTA */
+        .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+        .btn-primary {
+            padding: 13px 28px;
+            background: linear-gradient(135deg, var(--accent), #2563eb);
+            color: #fff; font-family: 'Syne', sans-serif;
+            font-weight: 700; font-size: 0.9rem;
+            border: none; border-radius: 10px; cursor: pointer;
+            text-decoration: none; display: inline-flex; align-items: center;
+            transition: opacity 0.2s, transform 0.15s;
+            box-shadow: 0 4px 20px rgba(59,130,246,0.35);
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-ghost {
+            padding: 13px 28px; background: transparent;
+            border: 1px solid var(--border); border-radius: 10px;
+            color: var(--muted); font-size: 0.9rem; text-decoration: none;
+            display: inline-flex; align-items: center;
+            transition: border-color 0.2s, color 0.2s;
+        }
+        .btn-ghost:hover { border-color: var(--muted); color: var(--text); }
+
+        /* No results placeholder */
+        .prompt-state {
+            text-align: center; padding: 64px 20px; color: var(--muted);
+        }
+        .prompt-state .pi { font-size: 3.5rem; margin-bottom: 16px; }
+        .prompt-state p { font-size: 0.95rem; }
+
+        @media (max-width: 600px) {
+            .filter-row { grid-template-columns: 1fr; }
+            .resource-bar { flex-direction: column; align-items: flex-start; }
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand">
+        <div class="nav-icon">🏛️</div>
+        Campus <span>&nbsp;BookIt</span>
+    </div>
+    <div class="nav-right">
+        <a th:href="@{/booking/search}" class="nav-link">← Resources</a>
+        <a th:href="@{/logout}" class="nav-link">Sign out</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div class="page-header">
+        <h1>📅 Check <span>Availability</span></h1>
+        <p>Select a resource and date to see what's booked and what's free.</p>
+    </div>
+
+    <!-- Filter form -->
+    <div class="filter-card">
+        <h3>🔍 Filter</h3>
+        <form th:action="@{/booking/availability}" method="get">
+            <div class="filter-row">
+                <div>
+                    <label>Resource</label>
+                    <select name="resourceId" required>
+                        <option value="">Select resource...</option>
+                        <option th:each="r : ${resources}"
+                                th:value="${r.id}"
+                                th:text="${r.name} + ' (' + ${r.type} + ')'"
+                                th:selected="${selectedResource != null and selectedResource.id == r.id}">
+                        </option>
+                    </select>
+                </div>
+                <div>
+                    <label>Date</label>
+                    <input type="date" name="date"
+                           th:value="${selectedDate}"
+                           th:attr="min=${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}"
+                           required/>
+                </div>
+                <div>
+                    <label>&nbsp;</label>
+                    <button type="submit" class="btn-check">View Schedule →</button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- ── RESULTS (only if resource + date selected) ── -->
+    <div class="results" th:if="${selectedResource != null}">
+
+        <!-- Resource info bar -->
+        <div class="resource-bar">
+            <div class="rb-left">
+                <div class="rb-icon">
+                    <span th:text="${selectedResource.type == 'LAB'} ? '🔬' : (${selectedResource.type == 'HALL'} ? '🎭' : '🚪')">🚪</span>
+                </div>
+                <div>
+                    <div class="rb-name" th:text="${selectedResource.name}">Room A</div>
+                    <div class="rb-date">📅 <span th:text="${selectedDate}">2025-04-11</span>
+                        &nbsp;·&nbsp; Capacity:
+                        <span th:text="${selectedResource.capacity}">30</span> seats
+                    </div>
+                </div>
+            </div>
+            <div class="rb-right">
+                <div class="legend-item"><div class="legend-dot booked"></div> Booked</div>
+                <div class="legend-item"><div class="legend-dot free"></div> Free</div>
+            </div>
+        </div>
+
+        <!-- Hourly Timeline -->
+        <div class="timeline-wrap">
+            <div class="timeline-header">
+                🕐 Hourly Schedule — 8 AM to 8 PM
+            </div>
+            <div class="slots-grid" id="timelineGrid">
+                <!-- Rendered by JS below using Thymeleaf-injected booking data -->
+            </div>
+        </div>
+
+        <!-- ── BOOKED SLOTS LIST ── -->
+        <div class="booked-list" th:if="${bookings != null and not #lists.isEmpty(bookings)}">
+            <h3>🔴 Booked Slots</h3>
+            <div class="booked-item" th:each="b, stat : ${bookings}"
+                 th:style="'animation-delay:' + ${stat.index * 80} + 'ms'">
+                <div class="bi-left">
+                    <div class="bi-avatar"
+                         th:text="${b.user != null ? b.user.name.substring(0,1).toUpperCase() : 'U'}">J</div>
+                    <div>
+                        <div class="bi-name" th:text="${b.user != null ? b.user.name : 'Unknown'}">John Doe</div>
+                        <div class="bi-purpose"
+                             th:text="${b.purpose != null ? b.purpose : 'No purpose specified'}">Lab Session</div>
+                    </div>
+                </div>
+                <div class="bi-time">
+                    <span class="time-tag" th:text="${b.startTime}">10:00</span>
+                    <span style="color:var(--muted)">→</span>
+                    <span class="time-tag" th:text="${b.endTime}">11:00</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── ALL FREE ── -->
+        <div class="empty-state" th:if="${bookings != null and #lists.isEmpty(bookings)}">
+            <div class="empty-icon">🎉</div>
+            <div class="empty-title">Fully Available!</div>
+            <div class="empty-sub">No bookings on this date. This resource is all yours.</div>
+            <div class="cta-row">
+                <a th:href="@{/booking/form(resourceId=${selectedResource.id})}" class="btn-primary">
+                    Book Now →
+                </a>
+                <a th:href="@{/booking/search}" class="btn-ghost">Browse More</a>
+            </div>
+        </div>
+
+        <!-- Book button if some slots exist -->
+        <div class="cta-row" th:if="${bookings != null and not #lists.isEmpty(bookings)}" style="margin-top: 8px;">
+            <a th:href="@{/booking/form(resourceId=${selectedResource.id})}" class="btn-primary">
+                Book a Free Slot →
+            </a>
+            <a th:href="@{/booking/search}" class="btn-ghost">← Back to Resources</a>
+        </div>
+    </div>
+
+    <!-- ── PROMPT (no resource selected yet) ── -->
+    <div class="prompt-state" th:if="${selectedResource == null}">
+        <div class="pi">📆</div>
+        <p>Select a resource and date above to see its availability.</p>
+    </div>
+</div>
+
+<!-- JS: Build hourly timeline from booked slots -->
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const bookings = /*[[${bookings}]]*/ [];
+
+    function pad(n) { return String(n).padStart(2, '0'); }
+
+    function isBooked(hour) {
+        if (!bookings || bookings.length === 0) return null;
+        for (const b of bookings) {
+            // startTime and endTime come as [H, M] arrays from Spring/Thymeleaf
+            let startH = 0, endH = 24;
+            if (b.startTime) {
+                startH = Array.isArray(b.startTime) ? b.startTime[0] : parseInt(String(b.startTime).split(':')[0]);
+            }
+            if (b.endTime) {
+                endH = Array.isArray(b.endTime) ? b.endTime[0] : parseInt(String(b.endTime).split(':')[0]);
+            }
+            if (hour >= startH && hour < endH) return b;
+        }
+        return null;
+    }
+
+    const grid = document.getElementById('timelineGrid');
+    if (grid) {
+        for (let h = 8; h < 20; h++) {
+            const booked = isBooked(h);
+            const row = document.createElement('div');
+            row.className = 'hour-row';
+
+            const label = document.createElement('div');
+            label.className = 'hour-label';
+            label.textContent = `${pad(h)}:00`;
+
+            const bar = document.createElement('div');
+            bar.className = 'hour-bar ' + (booked ? 'booked' : 'free');
+
+            const dot = document.createElement('span');
+            dot.className = 'slot-dot ' + (booked ? 'booked' : 'free');
+
+            const text = document.createElement('span');
+            text.textContent = booked ? 'Booked' : 'Available';
+
+            bar.appendChild(dot);
+            bar.appendChild(text);
+
+            if (booked && booked.user) {
+                const userSpan = document.createElement('span');
+                userSpan.className = 'slot-user';
+                userSpan.textContent = '👤 ' + (booked.user.name || 'Unknown');
+                bar.appendChild(userSpan);
+            }
+
+            row.appendChild(label);
+            row.appendChild(bar);
+            grid.appendChild(row);
+        }
+    }
+    /*]]>*/
+</script>
+
+</body>
+</html>

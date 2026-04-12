@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Book a Resource — Campus BookIt</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0e1a; --surface: #111827; --card: #161d2e;
+            --border: #1e2d45; --accent: #3b82f6; --accent2: #06b6d4;
+            --text: #f0f4ff; --muted: #6b7fa3;
+        }
+        body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background: radial-gradient(ellipse 50% 40% at 70% 20%, rgba(59,130,246,0.1) 0%, transparent 60%);
+            z-index: 0; pointer-events: none;
+        }
+        body::after {
+            content: ''; position: fixed; inset: 0;
+            background-image:
+                linear-gradient(rgba(59,130,246,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59,130,246,0.03) 1px, transparent 1px);
+            background-size: 48px 48px; z-index: 0; pointer-events: none;
+        }
+
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(10,14,26,0.85); backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 40px; display: flex; align-items: center;
+            justify-content: space-between; height: 64px;
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 10px;
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem;
+        }
+        .nav-icon {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 15px;
+        }
+        .nav-brand span { color: var(--accent2); }
+        .nav-back {
+            color: var(--muted); text-decoration: none; font-size: 0.87rem;
+            display: flex; align-items: center; gap: 6px;
+            transition: color 0.2s;
+        }
+        .nav-back:hover { color: var(--text); }
+
+        .page { position: relative; z-index: 1; max-width: 680px; margin: 0 auto; padding: 52px 24px; }
+
+        /* Progress steps */
+        .steps {
+            display: flex; align-items: center; gap: 0; margin-bottom: 44px;
+        }
+        .step {
+            display: flex; align-items: center; gap: 10px;
+            font-size: 0.8rem; color: var(--muted);
+        }
+        .step.active { color: var(--text); }
+        .step-num {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: var(--surface); border: 1.5px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.78rem;
+        }
+        .step.active .step-num {
+            background: linear-gradient(135deg, var(--accent), #2563eb);
+            border-color: var(--accent); color: #fff;
+        }
+        .step-divider {
+            flex: 1; height: 1px; background: var(--border); margin: 0 12px;
+        }
+
+        /* Form card */
+        .form-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 22px; padding: 44px;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.4);
+            animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-card h2 {
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.7rem;
+            margin-bottom: 6px;
+        }
+        .form-card p { color: var(--muted); font-size: 0.88rem; margin-bottom: 36px; }
+
+        .field { margin-bottom: 22px; }
+        label {
+            display: block; font-size: 0.78rem; font-weight: 500;
+            color: var(--muted); text-transform: uppercase;
+            letter-spacing: 0.08em; margin-bottom: 8px;
+        }
+        .label-hint { font-size: 0.75rem; color: #3a4d6b; text-transform: none; letter-spacing: 0; margin-left: 8px; }
+
+        input[type="date"], input[type="time"], select, textarea {
+            width: 100%; background: var(--surface);
+            border: 1px solid var(--border); border-radius: 10px;
+            color: var(--text); font-family: 'DM Sans', sans-serif;
+            font-size: 0.95rem; padding: 13px 16px;
+            outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+            appearance: none;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+        }
+        select option { background: var(--surface); }
+        textarea { resize: vertical; min-height: 90px; }
+
+        /* Color inputs for time */
+        input[type="date"]::-webkit-calendar-picker-indicator,
+        input[type="time"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.7);
+        }
+
+        .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        /* Info box */
+        .info-box {
+            background: rgba(59,130,246,0.08); border: 1px solid rgba(59,130,246,0.2);
+            border-radius: 10px; padding: 14px 16px;
+            color: #93c5fd; font-size: 0.84rem;
+            display: flex; align-items: flex-start; gap: 10px; margin-bottom: 28px;
+        }
+
+        .btn-row { display: flex; gap: 14px; margin-top: 8px; }
+        .btn-primary {
+            flex: 1; padding: 14px;
+            background: linear-gradient(135deg, var(--accent), #2563eb);
+            color: #fff; font-family: 'Syne', sans-serif;
+            font-weight: 700; font-size: 0.95rem; letter-spacing: 0.04em;
+            border: none; border-radius: 10px; cursor: pointer;
+            transition: opacity 0.2s, transform 0.15s;
+            box-shadow: 0 4px 20px rgba(59,130,246,0.35);
+        }
+        .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn-secondary {
+            padding: 14px 24px; background: transparent;
+            border: 1px solid var(--border); border-radius: 10px;
+            color: var(--muted); font-family: 'DM Sans', sans-serif;
+            font-size: 0.9rem; cursor: pointer; transition: border-color 0.2s, color 0.2s;
+            text-decoration: none; display: flex; align-items: center;
+        }
+        .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+    </style>
+</head>
+<body>
+
+<nav>
+    <div class="nav-brand">
+        <div class="nav-icon">🏛️</div>
+        Campus <span>&nbsp;BookIt</span>
+    </div>
+    <a th:href="@{/booking/search}" class="nav-back">← Back to Resources</a>
+</nav>
+
+<div class="page">
+
+    <!-- Progress -->
+    <div class="steps">
+        <div class="step active">
+            <div class="step-num">1</div> Select Resource
+        </div>
+        <div class="step-divider"></div>
+        <div class="step active">
+            <div class="step-num">2</div> Fill Details
+        </div>
+        <div class="step-divider"></div>
+        <div class="step">
+            <div class="step-num">3</div> Confirmation
+        </div>
+    </div>
+
+    <div class="form-card">
+        <h2>Booking Details</h2>
+        <p>Fill in the details below to reserve your resource slot.</p>
+
+        <div class="info-box">
+            ℹ️ Conflicts are automatically detected. If your time slot is taken, you'll be notified immediately.
+        </div>
+
+        <form th:action="@{/booking/submit}" method="post">
+
+            <div class="field">
+                <label>Resource <span class="label-hint">— room, lab, or hall</span></label>
+                <select name="resourceId" required>
+                    <option value="">Select a resource...</option>
+                    <option th:each="r : ${resources}"
+                            th:value="${r.id}"
+                            th:text="${r.name} + ' (' + ${r.type} + ' · ' + ${r.capacity} + ' seats)'"
+                            th:selected="${selectedResourceId != null and selectedResourceId == r.id}">
+                    </option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>Date</label>
+                <input type="date" name="date" required
+                       th:attr="min=${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}"/>
+            </div>
+
+            <div class="time-row">
+                <div class="field">
+                    <label>Start Time</label>
+                    <input type="time" name="startTime" required/>
+                </div>
+                <div class="field">
+                    <label>End Time</label>
+                    <input type="time" name="endTime" required/>
+                </div>
+            </div>
+
+            <div class="field">
+                <label>Purpose <span class="label-hint">— optional</span></label>
+                <textarea name="purpose" placeholder="e.g. Team project meeting, Lab session, Seminar..."></textarea>
+            </div>
+
+            <div class="btn-row">
+                <a th:href="@{/booking/search}" class="btn-secondary">Cancel</a>
+                <button type="submit" class="btn-primary">Check &amp; Book →</button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+</body>
+</html>

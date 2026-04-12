@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Search Resources — Campus BookIt</title>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --bg: #0a0e1a; --surface: #111827; --card: #161d2e;
+            --border: #1e2d45; --accent: #3b82f6; --accent2: #06b6d4;
+            --text: #f0f4ff; --muted: #6b7fa3;
+        }
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg); color: var(--text); min-height: 100vh;
+        }
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background:
+                radial-gradient(ellipse 50% 40% at 80% 10%, rgba(59,130,246,0.1) 0%, transparent 60%),
+                radial-gradient(ellipse 40% 50% at 10% 90%, rgba(6,182,212,0.08) 0%, transparent 60%);
+            z-index: 0; pointer-events: none;
+        }
+        body::after {
+            content: ''; position: fixed; inset: 0;
+            background-image:
+                linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+            background-size: 48px 48px; z-index: 0; pointer-events: none;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: sticky; top: 0; z-index: 100;
+            background: rgba(10,14,26,0.88);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border);
+            padding: 0 40px;
+            display: flex; align-items: center; justify-content: space-between;
+            height: 64px;
+        }
+        .nav-brand {
+            display: flex; align-items: center; gap: 10px;
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1rem;
+        }
+        .nav-icon {
+            width: 34px; height: 34px;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            border-radius: 9px;
+            display: flex; align-items: center; justify-content: center; font-size: 15px;
+        }
+        .nav-brand span { color: var(--accent2); }
+        .nav-right { display: flex; align-items: center; gap: 20px; }
+        .nav-user {
+            display: flex; align-items: center; gap: 10px;
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 50px; padding: 6px 16px 6px 8px;
+            font-size: 0.85rem;
+        }
+        .avatar {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent), var(--accent2));
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px; font-weight: 700;
+        }
+        .nav-logout {
+            color: var(--muted); text-decoration: none; font-size: 0.85rem;
+            transition: color 0.2s;
+        }
+        .nav-logout:hover { color: #ef4444; }
+
+        /* ── PAGE ── */
+        .page { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 48px 24px; }
+
+        .page-header { margin-bottom: 40px; }
+        .page-header h1 {
+            font-family: 'Syne', sans-serif; font-weight: 800; font-size: 2.2rem;
+            margin-bottom: 8px;
+        }
+        .page-header h1 span {
+            background: linear-gradient(90deg, var(--accent), var(--accent2));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .page-header p { color: var(--muted); font-size: 0.95rem; }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex; gap: 16px; margin-bottom: 36px; flex-wrap: wrap;
+        }
+        .stat-pill {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 50px; padding: 8px 18px;
+            font-size: 0.82rem; color: var(--muted);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .stat-pill strong { color: var(--text); }
+        .stat-pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+        .dot-blue   { background: var(--accent); }
+        .dot-cyan   { background: var(--accent2); }
+        .dot-purple { background: #8b5cf6; }
+
+        /* Filter bar */
+        .filter-bar {
+            display: flex; gap: 14px; margin-bottom: 32px;
+            flex-wrap: wrap; align-items: center;
+        }
+        .filter-bar input,
+        .filter-bar select {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 10px; color: var(--text);
+            font-family: 'DM Sans', sans-serif; font-size: 0.9rem;
+            padding: 10px 16px; outline: none; appearance: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .filter-bar input { flex: 1; min-width: 220px; }
+        .filter-bar input:focus,
+        .filter-bar select:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.12);
+        }
+        select option { background: var(--surface); }
+
+        /* Resource grid */
+        .resource-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 20px;
+        }
+
+        /* Resource card */
+        .resource-card {
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 20px; padding: 28px;
+            transition: border-color 0.25s, transform 0.25s, box-shadow 0.25s;
+            animation: fadeUp 0.5s cubic-bezier(0.16,1,0.3,1) both;
+            display: flex; flex-direction: column;
+        }
+        .resource-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-4px);
+            box-shadow: 0 20px 52px rgba(59,130,246,0.14);
+        }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .rc-top {
+            display: flex; align-items: flex-start;
+            justify-content: space-between; margin-bottom: 18px;
+        }
+        .rc-icon {
+            width: 50px; height: 50px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center; font-size: 22px;
+        }
+        .rc-icon.room { background: rgba(59,130,246,0.15); }
+        .rc-icon.lab  { background: rgba(6,182,212,0.15); }
+        .rc-icon.hall { background: rgba(139,92,246,0.15); }
+
+        .rc-badge {
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.1em; padding: 4px 10px; border-radius: 20px;
+        }
+        .rc-badge.room { background: rgba(59,130,246,0.15); color: #93c5fd; }
+        .rc-badge.lab  { background: rgba(6,182,212,0.15);  color: #67e8f9; }
+        .rc-badge.hall { background: rgba(139,92,246,0.15); color: #c4b5fd; }
+
+        .rc-name {
+            font-family: 'Syne', sans-serif; font-weight: 700;
+            font-size: 1.15rem; margin-bottom: 8px;
+        }
+        .rc-meta {
+            display: flex; gap: 16px; margin-bottom: 22px;
+        }
+        .rc-meta-item {
+            display: flex; align-items: center; gap: 5px;
+            font-size: 0.8rem; color: var(--muted);
+        }
+        .rc-meta-item strong { color: var(--text); }
+
+        .rc-divider { height: 1px; background: var(--border); margin-bottom: 20px; }
+
+        /* Button group */
+        .rc-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+
+        /* Primary — Book */
+        .btn-book {
+            display: flex; align-items: center; justify-content: center;
+            gap: 8px; width: 100%; padding: 12px 20px;
+            background: linear-gradient(135deg, var(--accent), #2563eb);
+            color: #fff; font-family: 'Syne', sans-serif;
+            font-weight: 700; font-size: 0.88rem; letter-spacing: 0.04em;
+            border-radius: 10px; text-decoration: none;
+            transition: opacity 0.2s, transform 0.15s;
+            box-shadow: 0 4px 16px rgba(59,130,246,0.3);
+        }
+        .btn-book:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Secondary — Check Availability */
+        .btn-avail {
+            display: flex; align-items: center; justify-content: center;
+            gap: 8px; width: 100%; padding: 11px 20px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted); font-family: 'DM Sans', sans-serif;
+            font-size: 0.86rem; font-weight: 500;
+            border-radius: 10px; text-decoration: none;
+            transition: border-color 0.2s, color 0.2s, background 0.2s;
+        }
+        .btn-avail:hover {
+            border-color: var(--accent2);
+            color: var(--accent2);
+            background: rgba(6,182,212,0.06);
+        }
+
+        /* Empty state */
+        .empty-state {
+            grid-column: 1/-1; text-align: center; padding: 64px 20px;
+            background: var(--card); border: 1px solid var(--border);
+            border-radius: 20px;
+        }
+        .empty-icon { font-size: 3rem; margin-bottom: 16px; }
+        .empty-title {
+            font-family: 'Syne', sans-serif; font-weight: 700;
+            font-size: 1.1rem; margin-bottom: 8px;
+        }
+        .empty-sub { color: var(--muted); font-size: 0.9rem; }
+
+        @media (max-width: 600px) {
+            nav { padding: 0 20px; }
+            .page { padding: 32px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── NAV ── -->
+<nav>
+    <div class="nav-brand">
+        <div class="nav-icon">🏛️</div>
+        Campus <span>&nbsp;BookIt</span>
+    </div>
+    <div class="nav-right">
+        <div class="nav-user" th:if="${session.loggedInUser}">
+            <div class="avatar"
+                 th:text="${session.loggedInUser.name != null ?
+                            session.loggedInUser.name.substring(0,1).toUpperCase() : 'U'}">U</div>
+            <span th:text="${session.loggedInUser.name}">User</span>
+            &nbsp;·&nbsp;
+            <span th:text="${session.loggedInUser.role}"
+                  style="color: var(--accent2); font-size:0.78rem;"></span>
+        </div>
+        <a th:href="@{/logout}" class="nav-logout">Sign out</a>
+    </div>
+</nav>
+
+<!-- ── PAGE ── -->
+<div class="page">
+
+    <div class="page-header">
+        <h1>Browse <span>Resources</span></h1>
+        <p>Find rooms, labs and halls. Check availability before booking to avoid conflicts.</p>
+    </div>
+
+    <!-- Stats pills -->
+    <div class="stats-bar">
+        <div class="stat-pill">
+            <div class="dot dot-blue"></div>
+            <strong th:text="${#lists.size(resources)}">0</strong>&nbsp;Total Resources
+        </div>
+        <div class="stat-pill">
+            <div class="dot dot-cyan"></div>
+            Labs &amp; Rooms Available
+        </div>
+        <div class="stat-pill">
+            <div class="dot dot-purple"></div>
+            Real-time Conflict Detection
+        </div>
+    </div>
+
+    <!-- Filter bar -->
+    <div class="filter-bar">
+        <input type="text" id="searchInput"
+               placeholder="🔍  Search by name..."
+               oninput="filterCards()"/>
+        <select id="typeFilter" onchange="filterCards()">
+            <option value="">All Types</option>
+            <option value="ROOM">🚪 Rooms</option>
+            <option value="LAB">🔬 Labs</option>
+            <option value="HALL">🎭 Halls</option>
+        </select>
+    </div>
+
+    <!-- Resource grid -->
+    <div class="resource-grid" id="resourceGrid">
+
+        <div class="resource-card"
+             th:each="r, stat : ${resources}"
+             th:attr="data-name=${r.name}, data-type=${r.type}"
+             th:style="'animation-delay:' + ${stat.index * 80} + 'ms'">
+
+            <!-- Icon + Badge -->
+            <div class="rc-top">
+                <div class="rc-icon"
+                     th:classappend="${r.type == 'LAB'} ? 'lab' : (${r.type == 'HALL'} ? 'hall' : 'room')">
+                    <span th:text="${r.type == 'LAB'} ? '🔬' : (${r.type == 'HALL'} ? '🎭' : '🚪')">🚪</span>
+                </div>
+                <span class="rc-badge"
+                      th:classappend="${r.type == 'LAB'} ? 'lab' : (${r.type == 'HALL'} ? 'hall' : 'room')"
+                      th:text="${r.type}">ROOM</span>
+            </div>
+
+            <!-- Name -->
+            <div class="rc-name" th:text="${r.name}">Room A</div>
+
+            <!-- Meta -->
+            <div class="rc-meta">
+                <div class="rc-meta-item">
+                    👥 Capacity:&nbsp;<strong th:text="${r.capacity}">30</strong>
+                </div>
+                <div class="rc-meta-item">
+                    📍&nbsp;<strong th:text="${r.type}">ROOM</strong>
+                </div>
+            </div>
+
+            <div class="rc-divider"></div>
+
+            <!-- Action buttons -->
+            <div class="rc-buttons">
+                <a th:href="@{/booking/form(resourceId=${r.id})}" class="btn-book">
+                    📝 Book This
+                </a>
+                <a th:href="@{/booking/availability(resourceId=${r.id})}" class="btn-avail">
+                    📅 Check Availability
+                </a>
+            </div>
+
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" th:if="${#lists.isEmpty(resources)}">
+            <div class="empty-icon">🏫</div>
+            <div class="empty-title">No Resources Found</div>
+            <div class="empty-sub">No rooms or labs available right now. Please check back later.</div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function filterCards() {
+        const search = document.getElementById('searchInput').value.toLowerCase();
+        const type   = document.getElementById('typeFilter').value;
+        document.querySelectorAll('.resource-card').forEach(card => {
+            const name  = (card.dataset.name || '').toLowerCase();
+            const ctype = (card.dataset.type || '');
+            const matchName = name.includes(search);
+            const matchType = !type || ctype === type;
+            card.style.display = (matchName && matchType) ? '' : 'none';
+        });
+    }
+</script>
+
+</body>
+</html>
