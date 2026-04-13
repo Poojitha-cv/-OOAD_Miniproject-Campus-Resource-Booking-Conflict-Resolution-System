@@ -11,12 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @Controller
 public class AuthController {
 
-    /*
-     * NOTE: This controller implements manual session-based authentication.
-     * Spring Security is intentionally not used; login state is tracked via
-     * HttpSession. Passwords are stored as plain text for lab purposes only —
-     * production systems should use BCrypt or similar hashing.
-     */
+    
 
     @Autowired
     private UserRepository userRepository;
