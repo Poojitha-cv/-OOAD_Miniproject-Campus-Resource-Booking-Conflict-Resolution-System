@@ -1,1 +1,1 @@
-# OOAD_MiniProject_ResourceBookingConflictResolution
+# OOAD_MiniProject
